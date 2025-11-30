@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal PDF Interleaver & Printer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin: 25px 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 15px 20px;
+            background: #f0f4ff;
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: #667eea;
+        }
+
+        .file-input-label:hover {
+            background: #e8ecff;
+            border-color: #764ba2;
+        }
+
+        .file-name {
+            display: block;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-print {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-print:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-reset {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-reset:hover:not(:disabled) {
+            background: #e0e0e0;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 25px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            display: none;
+            font-size: 14px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status.info {
+            background: #e7f3ff;
+            color: #004085;
+            border-left: 4px solid #004085;
+            display: block;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #155724;
+            display: block;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #721c24;
+            display: block;
+        }
+
+        .progress {
+            margin: 20px 0;
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress.show {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+
+        .info-box {
+            background: #f0f8ff;
+            padding: 15px 20px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 25px;
+            border-radius: 4px;
+            font-size: 13px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .file-info {
+            background: #f9f9f9;
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        input[type="checkbox"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-weight: 500;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Universal PDF Interleaver</h1>
+        <p class="subtitle">⚡ Works with OCR, Scanned, Native & Mixed PDFs</p>
+
+        <div class="info-box">
+            <strong>✓ How it works:</strong> Select a multi-page PDF (any type) and a single-page PDF. The tool will interleave them (single page repeats after each main page) and create a merged PDF ready for printing with duplex mode.
+        </div>
+
+        <div class="form-group">
+            <label for="pdf1">📋 PDF 1 (Multi-page)</label>
+            <div class="file-input-wrapper">
+                <input type="file" id="pdf1" accept=".pdf" />
+                <label for="pdf1" class="file-input-label">
+                    <span id="pdf1-text">📁 Click to select or drag & drop</span>
+                    <span id="pdf1-name" class="file-name"></span>
+                </label>
+            </div>
+            <div class="file-info" id="pdf1-info"></div>
+        </div>
+
+        <div class="form-group">
+            <label for="pdf2">📄 PDF 2 (Single page - will repeat)</label>
+            <div class="file-input-wrapper">
+                <input type="file" id="pdf2" accept=".pdf" />
+                <label for="pdf2" class="file-input-label">
+                    <span id="pdf2-text">📁 Click to select or drag & drop</span>
+                    <span id="pdf2-name" class="file-name"></span>
+                </label>
+            </div>
+            <div class="file-info" id="pdf2-info"></div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="permanentPdf2" checked />
+                <label for="permanentPdf2">🔒 Keep PDF 2 for next print</label>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="printer">🖨️ Printer Name (Optional)</label>
+            <input type="text" id="printer" value="TASKalfa_MZ4000i" placeholder="Enter your printer name">
+            <div class="file-info">💡 Find your printer name in Settings → Devices → Printers & scanners</div>
+        </div>
+
+        <div class="progress" id="progress">
+            <div class="progress-bar"></div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-print" id="printBtn" onclick="printNow()">🖨️ Interleave & Download</button>
+            <button class="btn-reset" onclick="resetForm()">↻ Reset</button>
+        </div>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let pdf1File = null;
+        let pdf2File = null;
+        let pdf1Pages = 0;
+        let pdf2Pages = 0;
+        let pdf1Buffer = null;
+        let pdf2Buffer = null;
+
+        document.getElementById('pdf1').addEventListener('change', handlePdf1);
+        document.getElementById('pdf2').addEventListener('change', handlePdf2);
+
+        const labels = document.querySelectorAll('.file-input-label');
+        labels.forEach(label => {
+            label.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                label.style.background = '#e8ecff';
+            });
+            label.addEventListener('dragleave', () => {
+                label.style.background = '#f0f4ff';
+            });
+            label.addEventListener('drop', (e) => {
+                e.preventDefault();
+                label.style.background = '#f0f4ff';
+                const files = e.dataTransfer.files;
+                if (files.length) {
+                    const input = label.previousElementSibling;
+                    input.files = files;
+                    input.dispatchEvent(new Event('change'));
+                }
+            });
+        });
+
+        async function handlePdf1() {
+            const file = document.getElementById('pdf1').files[0];
+            if (!file) return;
+            
+            pdf1File = file;
+            pdf1Buffer = null;
+            document.getElementById('pdf1-name').textContent = `✓ ${file.name}`;
+            
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                pdf1Pages = pdf.numPages;
+                document.getElementById('pdf1-info').textContent = `Pages: ${pdf1Pages}`;
+                showStatus(`✓ PDF1 loaded: ${pdf1Pages} pages`, 'success');
+            } catch (error) {
+                showStatus('❌ Error reading PDF1: ' + error.message, 'error');
+                pdf1File = null;
+            }
+        }
+
+        async function handlePdf2() {
+            const file = document.getElementById('pdf2').files[0];
+            if (!file) return;
+            
+            pdf2File = file;
+            pdf2Buffer = null;
+            document.getElementById('pdf2-name').textContent = `✓ ${file.name}`;
+            
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                pdf2Pages = pdf.numPages;
+                document.getElementById('pdf2-info').textContent = `Pages: ${pdf2Pages}`;
+                if (pdf2Pages !== 1) {
+                    showStatus('⚠️ Warning: PDF2 has ' + pdf2Pages + ' page(s). Using first page only.', 'info');
+                } else {
+                    showStatus(`✓ PDF2 loaded: 1 page`, 'success');
+                }
+            } catch (error) {
+                showStatus('❌ Error reading PDF2: ' + error.message, 'error');
+                pdf2File = null;
+            }
+        }
+
+        async function printNow() {
+            if (!pdf1File || !pdf2File) {
+                showStatus('❌ Please select both PDF files', 'error');
+                return;
+            }
+
+            document.getElementById('printBtn').disabled = true;
+            showStatus('🔄 Processing PDFs...', 'info');
+            document.getElementById('progress').classList.add('show');
+            updateProgress(10);
+
+            try {
+                // Load PDF buffers
+                if (!pdf1Buffer) pdf1Buffer = await pdf1File.arrayBuffer();
+                if (!pdf2Buffer) pdf2Buffer = await pdf2File.arrayBuffer();
+
+                showStatus('🔄 Creating interleaved PDF...', 'info');
+                updateProgress(20);
+
+                const { PDFDocument } = PDFLib;
+                
+                // Load source documents
+                const pdf1Doc = await PDFDocument.load(pdf1Buffer);
+                const pdf2Doc = await PDFDocument.load(pdf2Buffer);
+
+                // Create new document
+                const mergedPdf = await PDFDocument.create();
+
+                const pdf1PageCount = pdf1Doc.getPageCount();
+                const pdf2Page = 0; // Use first page of PDF2
+
+                // Interleave pages
+                for (let i = 0; i < pdf1PageCount; i++) {
+                    // Add page from PDF1
+                    const [pdf1PageCopy] = await mergedPdf.copyPages(pdf1Doc, [i]);
+                    mergedPdf.addPage(pdf1PageCopy);
+
+                    // Add page from PDF2 (first page only)
+                    const [pdf2PageCopy] = await mergedPdf.copyPages(pdf2Doc, [pdf2Page]);
+                    mergedPdf.addPage(pdf2PageCopy);
+
+                    updateProgress(20 + (i / pdf1PageCount) * 70);
+                    await new Promise(r => setTimeout(r, 0));
+                }
+
+                showStatus('🔄 Finalizing PDF...', 'info');
+                updateProgress(95);
+
+                const pdfBytes = await mergedPdf.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                // Trigger download
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `interleaved_${Date.now()}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                updateProgress(100);
+                showStatus('✅ PDF downloaded! Ready for printing.', 'success');
+
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                    
+                    if (!document.getElementById('permanentPdf2').checked) {
+                        pdf2File = null;
+                        pdf2Buffer = null;
+                        document.getElementById('pdf2').value = '';
+                        document.getElementById('pdf2-name').textContent = '';
+                        document.getElementById('pdf2-info').textContent = '';
+                    }
+                    
+                    document.getElementById('printBtn').disabled = false;
+                }, 500);
+
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+                console.error(error);
+                document.getElementById('printBtn').disabled = false;
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('pdf1').value = '';
+            document.getElementById('pdf2').value = '';
+            document.getElementById('pdf1-name').textContent = '';
+            document.getElementById('pdf2-name').textContent = '';
+            document.getElementById('pdf1-info').textContent = '';
+            document.getElementById('pdf2-info').textContent = '';
+            document.getElementById('status').style.display = 'none';
+            document.getElementById('progress').classList.remove('show');
+            pdf1File = null;
+            pdf2File = null;
+            pdf1Buffer = null;
+            pdf2Buffer = null;
+            document.getElementById('printBtn').disabled = false;
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        function updateProgress(percent) {
+            document.querySelector('.progress-bar').style.width = percent + '%';
+        }
+    </script>
+</body>
+</html>
